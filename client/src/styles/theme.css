@@ -650,3 +650,15 @@
     border-top: 1px solid var(--border);
   }
 }
+
+.dish-card.sold-out .dish-title {
+  color: var(--text-muted);
+}
+
+.filter-btn:focus-visible,
+.add-btn:focus-visible,
+.place-btn:focus-visible,
+.remove-btn:focus-visible {
+  outline: 2px solid var(--brand-saffron);
+  outline-offset: 2px;
+}
