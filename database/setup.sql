@@ -19,18 +19,19 @@ CREATE TABLE orders (
   id INT AUTO_INCREMENT PRIMARY KEY,
   customer_name VARCHAR(120) NOT NULL,
   total_amount INT NOT NULL,
+  status ENUM('pending', 'delivered') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE order_items (
   id INT AUTO_INCREMENT PRIMARY KEY,
   order_id INT NOT NULL,
-  dish_id INT NOT NULL,
+  dish_id INT NULL,
   dish_name VARCHAR(120) NOT NULL,
   price INT NOT NULL,
   quantity INT NOT NULL DEFAULT 1,
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-  FOREIGN KEY (dish_id) REFERENCES dishes(id)
+  FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE SET NULL
 );
 
 INSERT INTO dishes (name, category, description, price, is_available) VALUES
