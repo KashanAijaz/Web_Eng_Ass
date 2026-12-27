@@ -6,7 +6,7 @@ const router = express.Router();
 router.get('/', async (req, res, next) => {
   try {
     const [orders] = await pool.query(
-      'SELECT id, customer_name, total_amount, created_at FROM orders ORDER BY id DESC'
+      'SELECT id, customer_name, total_amount, status, created_at FROM orders ORDER BY id DESC'
     );
     const [items] = await pool.query(
       'SELECT id, order_id, dish_id, dish_name, price, quantity FROM order_items ORDER BY id ASC'
@@ -33,8 +33,9 @@ router.post('/', async (req, res, next) => {
     return res.status(400).json({ error: 'Order must contain at least one dish' });
   }
 
-  const conn = await pool.getConnection();
+  let conn;
   try {
+    conn = await pool.getConnection();
     await conn.beginTransaction();
 
     const verifiedItems = [];
@@ -73,7 +74,7 @@ router.post('/', async (req, res, next) => {
     );
 
     const [orderResult] = await conn.query(
-      'INSERT INTO orders (customer_name, total_amount) VALUES (?, ?)',
+      "INSERT INTO orders (customer_name, total_amount, status) VALUES (?, ?, 'pending')",
       [customer_name.trim(), totalAmount]
     );
 
@@ -92,13 +93,39 @@ router.post('/', async (req, res, next) => {
       orderId,
       customerName: customer_name.trim(),
       total: totalAmount,
+      status: 'pending',
       message: `Order #${orderId} placed!`,
     });
   } catch (err) {
-    await conn.rollback();
+    if (conn) await conn.rollback();
     next(err);
   } finally {
-    conn.release();
+    if (conn) conn.release();
+  }
+});
+
+router.put('/:id/status', async (req, res, next) => {
+  const orderId = Number(req.params.id);
+  const { status } = req.body;
+
+  if (!Number.isInteger(orderId) || orderId <= 0) {
+    return res.status(400).json({ error: 'Invalid order ID' });
+  }
+  if (status !== 'pending' && status !== 'delivered') {
+    return res.status(400).json({ error: "Status must be 'pending' or 'delivered'" });
+  }
+
+  try {
+    const [result] = await pool.query(
+      'UPDATE orders SET status = ? WHERE id = ?',
+      [status, orderId]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: `Order #${orderId} not found` });
+    }
+    res.json({ id: orderId, status });
+  } catch (err) {
+    next(err);
   }
 });
 
